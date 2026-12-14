@@ -11,9 +11,11 @@
 
     <Grid RowDefinitions="Auto,*" Margin="20" RowSpacing="10">
         <SearchBar x:Name="searchBar"
-                   Placeholder="Search shopping lists..."
-                   TextChanged="OnSearchBarTextChanged" />
-
+               Placeholder="Search shopping lists..."
+               TextChanged="OnSearchBarTextChanged" />
+        <RefreshView x:Name="refreshView"
+                 Grid.Row="1"
+                 Refreshing="OnRefreshing">
         <CollectionView x:Name="collectionView"
                         Grid.Row="1"
                         SelectionMode="Single"
@@ -36,5 +38,6 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
+        </RefreshView>
     </Grid>
 </ContentPage>

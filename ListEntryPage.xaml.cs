@@ -4,18 +4,32 @@ namespace TrifanCarlaLab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
-    public ListEntryPage(ShoppingListDatabase database)
+    readonly IShopListService service;
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
     // Se execută de fiecare dată când pagina devine vizibilă,
     // deci și la revenirea din pagina ListPage.
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        collectionView.ItemsSource = await database.GetShopListsAsync();
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync("Fără conexiune",
+            "Verificați conexiunea la internet.", "OK");
+            return;
+        }
+        try
+        {
+            collectionView.ItemsSource = await service.GetShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+            $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
     }
     async void OnShopListAddedClicked(object? sender, EventArgs e)
     {
@@ -39,14 +53,44 @@ public partial class ListEntryPage : ContentPage
     }
     async void OnSearchBarTextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(e.NewTextValue))
+        try
         {
-            collectionView.ItemsSource = await database.GetShopListsAsync();
+            if (string.IsNullOrWhiteSpace(e.NewTextValue))
+            {
+                collectionView.ItemsSource = await service.GetShopListsAsync();
+            }
+            else
+            {
+                collectionView.ItemsSource = await service.SearchShopListsAsync(e.NewTextValue);
+            }
         }
-        else
+        catch (HttpRequestException ex)
         {
-            collectionView.ItemsSource = await database.SearchShopListsAsync(e.NewTextValue);
+            await DisplayAlertAsync("Eroare",
+                $"Căutarea nu a putut fi realizată: {ex.Message}", "OK");
         }
     }
-
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(searchBar.Text))
+            {
+                collectionView.ItemsSource = await service.GetShopListsAsync();
+            }
+            else
+            {
+                collectionView.ItemsSource = await service.SearchShopListsAsync(searchBar.Text);
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+                $"Listele nu au putut fi reîncărcate: {ex.Message}", "OK");
+        }
+        finally
+        {
+            refreshView.IsRefreshing = false;
+        }
+    }
 }
